@@ -1,4 +1,4 @@
-p = 'apps/api/src/modules/intelligence/index.ts'
+p = 'backend/src/modules/intelligence/index.ts'
 s = open(p).read()
 
 # Find the second set of map-views endpoints
@@ -10,3 +10,4 @@ end = s.index("  app.post('/incidents/from-observations'", start)
 s = s[:start] + s[end:]
 open(p, 'w').write(s)
 print('done')
+

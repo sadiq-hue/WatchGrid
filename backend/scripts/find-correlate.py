@@ -1,4 +1,4 @@
-lines = open('apps/api/src/modules/intelligence/index.ts').read().splitlines()
+lines = open('backend/src/modules/intelligence/index.ts').read().splitlines()
 start = None
 end = None
 for i, line in enumerate(lines):
@@ -8,3 +8,4 @@ for i, line in enumerate(lines):
         end = i
         break
 print('start:', start+1 if start else None, 'end:', end+1 if end else None)
+

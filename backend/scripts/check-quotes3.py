@@ -1,4 +1,4 @@
-lines = open('apps/web/src/components/dashboard/CaseWorkspace.tsx').read().splitlines()
+lines = open('frontend/src/components/dashboard/CaseWorkspace.tsx').read().splitlines()
 for i in range(409, 418):
     line = lines[i]
     single = line.count(chr(39))
@@ -8,3 +8,4 @@ for i in range(409, 418):
         print(f'Line {i+1}: unbalanced (single={single}, double={double}, backtick={backtick})')
         print(f'  {line[:120]}')
 print('done')
+

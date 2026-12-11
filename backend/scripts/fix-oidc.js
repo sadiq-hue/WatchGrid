@@ -6,3 +6,4 @@ const out = lines.slice(0, start).join('\n') + '\n' + newOidc;
 fs.writeFileSync('backend/src/modules/auth/index.ts', out);
 console.log('done');
 '@ | Set-Content -Path fix-oidc.js -Encoding utf8
+

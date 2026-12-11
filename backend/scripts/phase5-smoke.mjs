@@ -47,3 +47,4 @@ console.log('deliveries:', dlist.deliveries.length)
 
 await pool.end()
 console.log('PHASE5 OK')
+

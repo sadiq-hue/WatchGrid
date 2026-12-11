@@ -1,4 +1,4 @@
-p = 'apps/api/src/modules/intelligence/index.ts'
+p = 'backend/src/modules/intelligence/index.ts'
 s = open(p).read()
 
 start = s.index("  app.log.info('[INTELLIGENCE] from-observations registered, about to register stream...')")
@@ -10,3 +10,4 @@ end = s.index(end_marker, start) + len("  })\n\n")
 s = s[:start] + s[end:]
 open(p, 'w').write(s)
 print('done')
+

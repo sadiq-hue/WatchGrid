@@ -230,3 +230,4 @@ try {
   if (secondUserId) await pool.query(`DELETE FROM core.users WHERE id = $1`, [secondUserId]).catch(() => undefined)
   await pool.end()
 }
+

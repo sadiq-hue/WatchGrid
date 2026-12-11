@@ -43,3 +43,4 @@ try {
   await pool.query(`DELETE FROM core.organizations WHERE id IN ($1, $2)`, [organizationA, organizationB]).catch(() => undefined)
   await pool.end()
 }
+

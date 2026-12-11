@@ -1,4 +1,4 @@
-p = 'apps/api/src/modules/cases/index.ts'
+p = 'backend/src/modules/cases/index.ts'
 s = open(p).read()
 
 new_endpoints = r'''
@@ -148,3 +148,4 @@ last_brace = s.rfind('}')
 s = s[:last_brace] + new_endpoints + s[last_brace:]
 open(p, 'w').write(s)
 print('done')
+

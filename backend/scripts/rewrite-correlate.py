@@ -1,4 +1,4 @@
-p = 'apps/api/src/modules/intelligence/index.ts'
+p = 'backend/src/modules/intelligence/index.ts'
 s = open(p).read()
 
 start = s.index("  app.post('/incidents/:id/correlate', async (request) => {")
@@ -128,3 +128,4 @@ new_correlate = r'''  app.post('/incidents/:id/correlate', async (request) => {
 s = s[:start] + new_correlate + s[end:]
 open(p, 'w').write(s)
 print('done')
+

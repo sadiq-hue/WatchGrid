@@ -5,7 +5,7 @@ import { config as loadEnvironment } from 'dotenv'
 import pg from 'pg'
 
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-loadEnvironment({ path: resolve(packageDirectory, '../../.env'), quiet: true })
+loadEnvironment({ path: resolve(packageDirectory, '../../../.env'), quiet: true })
 const connectionString = process.env.DATABASE_URL
 if (!connectionString) throw new Error('DATABASE_URL is required')
 
@@ -21,3 +21,4 @@ try {
 } finally {
   await client.end()
 }
+

@@ -1,4 +1,4 @@
-p = 'apps/api/src/modules/intelligence/index.ts'
+p = 'backend/src/modules/intelligence/index.ts'
 s = open(p).read()
 
 # Find the first risk endpoint (old one)
@@ -10,3 +10,4 @@ end = s.index("  app.get('/watch-areas/:id/alerts', async (request) => {", start
 s = s[:start] + s[end:]
 open(p, 'w').write(s)
 print('done')
+

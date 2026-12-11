@@ -1,4 +1,4 @@
-p = 'apps/api/src/modules/evidence/index.ts'
+p = 'backend/src/modules/evidence/index.ts'
 s = open(p).read()
 
 proxy = r'''
@@ -72,3 +72,4 @@ anchor = "  app.get('/:id/download'"
 s = s.replace(anchor, proxy + anchor, 1)
 open(p, 'w').write(s)
 print('done')
+

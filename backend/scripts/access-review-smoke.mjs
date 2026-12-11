@@ -68,3 +68,4 @@ try {
   if (reviewerUserId) await pool.query(`DELETE FROM core.users WHERE id=$1`, [reviewerUserId]).catch(() => undefined)
   await pool.end()
 }
+
