@@ -1,0 +1,29 @@
+{
+  "name": "@watchgrid/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/worker.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/worker.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test src/**/*.test.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.6",
+    "dotenv": "^17.2.3",
+    "fast-xml-parser": "^5.3.2",
+    "ioredis": "^6.1.1",
+    "openid-client": "^6.9.1",
+    "otplib": "^13.6.0",
+    "pg": "^8.16.3",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/pg": "^8.15.6",
+    "tsx": "^4.20.6",
+    "typescript": "5.7.3"
+  }
+}

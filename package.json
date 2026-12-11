@@ -1,0 +1,24 @@
+{
+  "name": "watchgrid",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@11.11.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev:web",
+    "dev:web": "npm run dev --workspace @watchgrid/web",
+    "dev:api": "npm run dev --workspace @watchgrid/api",
+    "dev:worker": "npm run dev --workspace @watchgrid/worker",
+    "db:up": "docker compose -f infrastructure/docker-compose.yml up -d",
+    "db:down": "docker compose -f infrastructure/docker-compose.yml down",
+    "db:migrate": "npm run migrate --workspace @watchgrid/database",
+    "db:seed": "npm run seed --workspace @watchgrid/database",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "start:web": "npm run start --workspace @watchgrid/web",
+    "start:api": "npm run start --workspace @watchgrid/api"
+  }
+}

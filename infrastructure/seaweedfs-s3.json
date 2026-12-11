@@ -1,0 +1,1 @@
+{"identities":[{"name":"watchgrid-api","credentials":[{"accessKey":"watchgrid","secretKey":"watchgrid-development-secret"}],"actions":["Admin","Read","Write","List"]}],"cors":[{"allowedOrigins":["*"],"allowedMethods":["GET","PUT","POST","DELETE","HEAD"],"allowedHeaders":["*"],"exposeHeaders":["ETag","x-amz-meta-sha256"],"maxAgeSeconds":3600}]}

@@ -1,0 +1,22 @@
+{
+  "name": "@watchgrid/database",
+  "version": "0.1.0",
+  "private": true,
+  "files": [
+    "migrations"
+  ],
+  "scripts": {
+    "migrate": "node scripts/migrate.mjs",
+    "seed": "node scripts/seed.mjs",
+    "test:rls": "node scripts/verify-rls.mjs",
+    "typecheck": "node -e \"process.exit(0)\""
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.6",
+    "dotenv": "^17.2.3",
+    "ioredis": "^6.1.1",
+    "openid-client": "^6.9.1",
+    "otplib": "^13.6.0",
+    "pg": "^8.16.3"
+  }
+}

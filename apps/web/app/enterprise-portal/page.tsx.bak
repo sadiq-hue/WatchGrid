@@ -1,0 +1,867 @@
+'use client'
+
+import { useState, useMemo } from 'react'
+import { Shield, Users, Building2, DollarSign, FileText, BarChart3, AlertCircle, CheckCircle, Clock, MapPin, Star, ChevronDown, ChevronUp, Plus, ArrowRight, Menu, X, Bell, Settings, LogOut, Download, Eye, Edit, Trash2, MessageSquare, Calendar, Filter, Search, ExternalLink, Inbox, Send, Layers, UserPlus, Verified, Activity, TrendingUp, TrendingDown, CreditCard, History, Target, Flag, Zap, ShieldCheck, Briefcase, Building, Wrench, UserCheck, Users2, Map, TerminalSquare, Database, Globe, Key, Lock, Unlock, RotateCcw, RefreshCw, MoreHorizontal, MoreVertical, LayoutDashboard, List, Kanban, GanttChart, PieChart, LineChart, BarChart2, Table, FileSpreadsheet, FileText as FileTextIcon, Image, Video, Audio, Code, Cpu, HardDrive, Monitor, Server, Smartphone, Tablet, Laptop, Desktop, Printer, Scanner, Fax, Phone, Mail, Chat, MessageCircle, MessageSquare as MessageSquareIcon, Send as SendIcon, Inbox as InboxIcon, Archive, Trash2 as TrashIcon, Edit2, Edit3, Save, Copy, Clipboard, ClipboardList, ClipboardCheck, ClipboardX, Check, CheckCircle2, XCircle, AlertTriangle, AlertOctagon, Info, HelpCircle, Star as StarIcon, Heart, ThumbsUp, ThumbsDown, Flag as FlagIcon, Bookmark, BookmarkCheck, BookmarkX, Tag, TagCheck, TagX, Filter as FilterIcon, FilterX, Search as SearchIcon, ZoomIn, ZoomOut, Maximize, Minimize, Fullscreen, Minimize2, RotateCw, RotateCcw, FlipHorizontal, FlipVertical, CornerUpLeft, CornerUpRight, CornerDownLeft, CornerDownRight, Move, Resize, Crop, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, File, FilePlus, FileMinus, FileText as FileTextIcon2, FileSearch, FileInput, FileOutput, FileCode, FileJson, FileCsv, FileExcel, FilePdf, FileZip, Folder, FolderPlus, FolderMinus, FolderOpen, FolderClosed, FolderSearch, FolderSync, FolderKey, FolderLock, FolderUnlock, FolderHeart, FolderStar, FolderMinus2, FolderPlus2, FolderOpen2, FolderClosed2, FolderSearch2, FolderSync2, FolderKey2, FolderLock2, FolderUnlock2, FolderHeart2, FolderStar2 } from 'lucide-react'
+import { SAMPLE_ENTERPRISE, SAMPLE_ASSIGNMENTS, SAMPLE_SERVICE_REQUESTS, SAMPLE_OPERATIONAL_REPORTS, SAMPLE_ENTERPRISE_METRICS, getEnterpriseById, getAssignmentsByEnterprise, getServiceRequestsByEnterprise, getOperationalReportsByEnterprise, getEnterpriseMetrics, type Enterprise, type Assignment, type EnterpriseServiceRequest, type OperationalReport, type EnterpriseMetrics, type Site, type EnterpriseServiceRequest as ESR, type AssignmentStatus, type AssignmentPriority } from '@/data/enterprise'
+import Link from 'next/link'
+
+const navItems = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'sites', label: 'Sites', icon: Building2 },
+  { id: 'assignments', label: 'Assignments', icon: ClipboardList },
+  { id: 'requests', label: 'Service Requests', icon: Inbox },
+  { id: 'providers', label: 'Providers', icon: Users },
+  { id: 'reports', label: 'Reports', icon: FileText },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'billing', label: 'Billing', icon: CreditCard },
+  { id: 'settings', label: 'Settings', icon: Settings }
+]
+
+const enterprise = getEnterpriseById('ENT-001')
+const assignments = getAssignmentsByEnterprise('ENT-001')
+const serviceRequests = getServiceRequestsByEnterprise('ENT-001')
+const reports = getOperationalReportsByEnterprise('ENT-001')
+const metrics = getEnterpriseMetrics('ENT-001')
+
+export default function EnterprisePortalPage() {
+  const [activeTab, setActiveTab] = useState('dashboard')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [expandedAssignment, setExpandedAssignment] = useState<string | null>(null)
+  const [expandedRequest, setExpandedRequest] = useState<string | null>(null)
+  const [showCreateRequest, setShowCreateRequest] = useState(false)
+
+  if (!enterprise) return null
+
+  const activeAssignments = assignments.filter(a => a.status === 'in_progress' || a.status === 'assigned')
+  const pendingRequests = serviceRequests.filter(r => r.status === 'quotations_received' || r.status === 'under_review')
+  const upcomingCheckpoints = useMemo(() => {
+    const checkpoints: Array<{ checkpoint: any; assignment: Assignment }> = []
+    assignments.forEach(asg => {
+      asg.checkpoints.forEach(cp => {
+        if (cp.status === 'pending' || cp.status === 'overdue') {
+          checkpoints.push({ checkpoint: cp, assignment: asg })
+        }
+      })
+    })
+    return checkpoints.sort((a, b) => new Date(a.checkpoint.scheduledTime).getTime() - new Date(b.checkpoint.scheduledTime).getTime())
+  }, [assignments])
+
+  return (
+    <main className="enterprise-portal-shell">
+      <aside className="portal-sidebar">
+        <div className="sidebar-header">
+          <div className="sidebar-brand">
+            <span className="sidebar-logo">WATCHGRID</span>
+            <span className="sidebar-badge">ENTERPRISE PORTAL</span>
+          </div>
+          <button className="mobile-close" onClick={() => setMobileMenuOpen(false)}><X /></button>
+        </div>
+        <nav className="sidebar-nav">
+          {navItems.map(item => (
+            <button
+              key={item.id}
+              className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+              onClick={() => { setActiveTab(item.id); setMobileMenuOpen(false); }}
+            >
+              <item.icon size={18} />
+              <span>{item.label}</span>
+              {item.id === 'assignments' && activeAssignments.length > 0 && (
+                <span className="nav-badge">{activeAssignments.length}</span>
+              )}
+              {item.id === 'requests' && pendingRequests.length > 0 && (
+                <span className="nav-badge">{pendingRequests.length}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-footer">
+          <div className="enterprise-mini">
+            <div className="mini-avatar">{enterprise.name.charAt(0)}</div>
+            <div>
+              <strong>{enterprise.tradingName || enterprise.name}</strong>
+              <span className="enterprise-tier">{enterprise.tier}</span>
+            </div>
+          </div>
+          <div className="sidebar-actions">
+            <Link href="/auth/login" className="button button-ghost"><LogOut /> Sign Out</Link>
+          </div>
+        </div>
+      </aside>
+
+      <header className="portal-header">
+        <button className="mobile-menu-btn" onClick={() => setMobileMenuOpen(true)}><Menu /></button>
+        <div className="header-title">
+          <h1>{activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</h1>
+          <p>Enterprise Portal — {enterprise.tradingName || enterprise.name}</p>
+        </div>
+        <div className="header-actions">
+          <button className="icon-btn" title="Notifications"><Bell /></button>
+          {activeTab === 'requests' && <button className="button button-primary" onClick={() => setShowCreateRequest(true)}><Plus /> New Request</button>}
+          {activeTab === 'assignments' && <button className="button button-ghost"><Plus /> New Assignment</button>}
+          <Link href="/marketplace" className="button button-ghost"><ArrowRight /> Marketplace</Link>
+        </div>
+      </header>
+
+      <div className="portal-main">
+        {activeTab === 'dashboard' && <DashboardTab enterprise={enterprise} metrics={metrics} assignments={assignments} serviceRequests={serviceRequests} reports={reports} upcomingCheckpoints={upcomingCheckpoints} />}
+        {activeTab === 'sites' && <SitesTab enterprise={enterprise} />}
+        {activeTab === 'assignments' && <AssignmentsTab assignments={assignments} expandedAssignment={expandedAssignment} setExpandedAssignment={setExpandedAssignment} />}
+        {activeTab === 'requests' && <RequestsTab serviceRequests={serviceRequests} expandedRequest={expandedRequest} setExpandedRequest={setExpandedRequest} showCreateRequest={showCreateRequest} setShowCreateRequest={setShowCreateRequest} />}
+        {activeTab === 'providers' && <ProvidersTab />}
+        {activeTab === 'reports' && <ReportsTab reports={reports} />}
+        {activeTab === 'analytics' && <AnalyticsTab metrics={metrics} />}
+        {activeTab === 'billing' && <BillingTab />}
+        {activeTab === 'settings' && <SettingsTab enterprise={enterprise} />}
+      </div>
+    </main>
+  )
+}
+
+function DashboardTab({ enterprise, metrics, assignments, serviceRequests, reports, upcomingCheckpoints }: { enterprise: Enterprise; metrics: EnterpriseMetrics | undefined; assignments: Assignment[]; serviceRequests: ESR[]; reports: OperationalReport[]; upcomingCheckpoints: Array<{ checkpoint: any; assignment: Assignment }> }) {
+  if (!metrics) return <div className="empty-state">No metrics data</div>
+
+  const activeAssignments = assignments.filter(a => a.status === 'in_progress' || a.status === 'assigned')
+  const completedThisMonth = assignments.filter(a => a.status === 'completed' && a.actualEnd && a.actualEnd.startsWith('2026-01'))
+
+  return (
+    <div className="tab-content">
+      <div className="dashboard-header">
+        <div className="welcome-section">
+          <h2>Welcome back</h2>
+          <p>Here's what's happening across your security operations.</p>
+        </div>
+        <div className="quick-stats">
+          <div className="stat-card">
+            <div className="stat-icon"><ShieldCheck /></div>
+            <div><strong>{activeAssignments.length}</strong><span>Active Assignments</span></div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon"><CheckCircle2 /></div>
+            <div><strong>{completedThisMonth.length}</strong><span>Completed This Month</span></div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon"><Clock /></div>
+            <div><strong>{upcomingCheckpoints.length}</strong><span>Upcoming Checkpoints</span></div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon"><AlertTriangle /></div>
+            <div><strong>{serviceRequests.filter(r => r.status === 'quotations_received').length}</strong><span>Quotes to Review</span></div>
+          </div>
+        </div>
+
+        <div className="metrics-grid">
+          <div className="metric-card">
+            <div className="metric-icon"><TrendingUp /></div>
+            <div className="metric-info">
+              <span className="metric-value">{metrics.assignments.total}</span>
+              <span className="metric-label">Total Assignments</span>
+            </div>
+          </div>
+          <div className="metric-card">
+            <div className="metric-icon"><DollarSign /></div>
+            <div className="metric-info">
+              <span className="metric-value">KES {metrics.costs.total.toLocaleString()}</span>
+              <span className="metric-label">Total Spend</span>
+            </div>
+          </div>
+          <div className="metric-card">
+            <div className="metric-icon"><Star /></div>
+            <div className="metric-info">
+              <span className="metric-value">{metrics.providers.averageRating.toFixed(1)}</span>
+              <span className="metric-label">Avg Provider Rating</span>
+            </div>
+          </div>
+          <div className="metric-card">
+            <div className="metric-icon"><Activity /></div>
+            <div className="metric-info">
+              <span className="metric-value">{metrics.personnel.utilizationRate}%</span>
+              <span className="metric-label">Personnel Utilization</span>
+            </div>
+          </div>
+          <div className="metric-card">
+            <div className="metric-icon"><Flag /></div>
+            <div className="metric-info">
+              <span className="metric-value">{metrics.incidents.total}</span>
+              <span className="metric-label">Incidents</span>
+            </div>
+          </div>
+          <div className="metric-card">
+            <div className="metric-icon"><CheckCircle2 /></div>
+            <div className="metric-info">
+              <span className="metric-value">{metrics.assignments.completionRate.toFixed(1)}%</span>
+              <span className="metric-label">Completion Rate</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="dashboard-sections">
+          <div className="section-card">
+            <div className="section-header">
+              <h3>Active Assignments</h3>
+              <Link href="#" className="view-all">View All</Link>
+            </div>
+            <div className="assignment-list">
+              {activeAssignments.length === 0 ? <p className="empty-state">No active assignments</p> : activeAssignments.map(asg => (
+                <div key={asg.id} className="assignment-row">
+                  <div className="asg-info">
+                    <strong>{asg.title}</strong>
+                    <span>{asg.location.city}, {asg.location.country} · {asg.category}</span>
+                  </div>
+                  <div className="asg-meta">
+                    <span className={`status-badge ${asg.status}`}>{asg.status.replace('_', ' ')}</span>
+                    <span className="priority-badge priority-{asg.priority}">{asg.priority}</span>
+                    <span className="date">{new Date(asg.scheduledStart).toLocaleDateString()} - {new Date(asg.scheduledEnd).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="section-card">
+            <div className="section-header">
+              <h3>Upcoming Checkpoints</h3>
+              <Link href="#" className="view-all">View All</Link>
+            </div>
+            <div className="checkpoint-list">
+              {upcomingCheckpoints.length === 0 ? <p className="empty-state">No upcoming checkpoints</p> : upcomingCheckpoints.slice(0, 5).map(({ checkpoint, assignment }) => (
+                <div key={checkpoint.id} className="checkpoint-row">
+                  <div className="cp-info">
+                    <strong>{checkpoint.title}</strong>
+                    <span>{assignment.title}</span>
+                  </div>
+                  <div className="cp-meta">
+                    <span className={`status-badge ${checkpoint.status}`}>{checkpoint.status}</span>
+                    <span className="date">{new Date(checkpoint.scheduledTime).toLocaleString()}</span>
+                    <span className="type-badge">{checkpoint.type}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="section-card full-width">
+          <div className="section-header">
+            <h3>Recent Service Requests</h3>
+            <Link href="#" className="view-all">View All</Link>
+          </div>
+          <div className="request-list">
+            {serviceRequests.slice(0, 3).map(req => (
+              <div key={req.id} className="request-row">
+                <div className="req-info">
+                  <strong>{req.title}</strong>
+                  <span>{req.categoryId.replace('-', ' ')} · {req.eventDetails?.city}</span>
+                </div>
+                <div className="req-meta">
+                  <span className={`status-badge ${req.status}`}>{req.status.replace('_', ' ')}</span>
+                  <span className="date">{new Date(req.submittedAt).toLocaleDateString()}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="section-card full-width">
+          <div className="section-header">
+            <h3>Available Reports</h3>
+            <Link href="#" className="view-all">View All</Link>
+          </div>
+          <div className="report-list">
+            {reports.slice(0, 3).map(rpt => (
+              <div key={rpt.id} className="report-row">
+                <div className="rpt-info">
+                  <strong>{rpt.title}</strong>
+                  <span>{rpt.type.replace('_', ' ')} · {rpt.period.start} to {rpt.period.end}</span>
+                </div>
+                <div className="rpt-meta">
+                  <span className={`status-badge ${rpt.status}`}>{rpt.status}</span>
+                  <span className="date">{new Date(rpt.generatedAt).toLocaleDateString()}</span>
+                  {rpt.downloadUrl && <Link href={rpt.downloadUrl} className="button button-ghost"><Download /> Download</Link>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SitesTab({ enterprise }: { enterprise: Enterprise }) {
+  return (
+    <div className="tab-content">
+      <div className="tab-header">
+        <h2>Sites</h2>
+        <button className="button button-primary"><Plus /> Add Site</button>
+      </div>
+      <div className="sites-grid">
+        {enterprise.sites.map(site => (
+          <div key={site.id} className="site-card">
+            <div className="site-header">
+              <div className="site-icon"><Building2 /></div>
+              <div className="site-info">
+                <h3>{site.name}</h3>
+                <span className="site-type">{site.type}</span>
+              </div>
+              <span className={`risk-badge ${site.riskProfile.level}`}>{site.riskProfile.level}</span>
+            </div>
+            <div className="site-details">
+              <div className="detail"><MapPin /> {site.address}, {site.city}, {site.country}</div>
+              <div className="detail"><Users /> {site.securityRequirements.personnelMin}-{site.securityRequirements.personnelMax} personnel</div>
+              <div className="detail"><Shield /> {site.securityRequirements.categories.join(', ')}</div>
+              <div className="detail"><Clock /> {site.securityRequirements.operatingHours.start}-{site.securityRequirements.operatingHours.end} ({site.securityRequirements.operatingHours.timezone})</div>
+              <div className="detail"><Flag /> Last assessment: {new Date(site.riskProfile.lastAssessment).toLocaleDateString()}</div>
+            </div>
+            <div className="site-stats">
+              <div className="stat"><strong>{site.activeAssignments.length}</strong><span>Active Assignments</span></div>
+              <div className="stat"><strong>{site.riskProfile.level}</strong><span>Risk Level</span></div>
+            </div>
+            <div className="site-actions">
+              <button className="button button-ghost"><Eye /> View Details</button>
+              <button className="button button-ghost"><Edit /> Edit</button>
+              <button className="button button-primary"><Plus /> New Assignment</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AssignmentsTab({ assignments, expandedAssignment, setExpandedAssignment }: { assignments: Assignment[]; expandedAssignment: string | null; setExpandedAssignment: (id: string | null) => void }) {
+  const [statusFilter, setStatusFilter] = useState('ALL')
+  const [priorityFilter, setPriorityFilter] = useState('ALL')
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const filtered = assignments.filter(a => {
+    if (statusFilter !== 'ALL' && a.status !== statusFilter) return false
+    if (priorityFilter !== 'ALL' && a.priority !== priorityFilter) return false
+    if (searchQuery && !`${a.title} ${a.location.city} ${a.category}`.toLowerCase().includes(searchQuery.toLowerCase())) return false
+    return true
+  })
+
+  return (
+    <div className="tab-content">
+      <div className="tab-header">
+        <h2>Assignments</h2>
+        <button className="button button-primary"><Plus /> New Assignment</button>
+      </div>
+      <div className="filters-bar">
+        <div className="search-box">
+          <Search />
+          <input type="text" placeholder="Search assignments..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+        </div>
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+          <option value="ALL">All Statuses</option>
+          <option value="in_progress">In Progress</option>
+          <option value="assigned">Assigned</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <select value={priorityFilter} onChange={e => setPriorityFilter(e.target.value)}>
+          <option value="ALL">All Priorities</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <div className="assignments-list">
+        {filtered.length === 0 ? <p className="empty-state">No assignments match your filters</p> : filtered.map(asg => (
+          <div key={asg.id} className={`assignment-card ${expandedAssignment === asg.id ? 'expanded' : ''}`}>
+            <div className="assignment-header" onClick={() => setExpandedAssignment(expandedAssignment === asg.id ? null : asg.id)}>
+              <div className="asg-main">
+                <h3>{asg.title}</h3>
+                <p>{asg.location.address}, {asg.location.city}</p>
+              </div>
+              <div className="asg-badges">
+                <span className={`status-badge ${asg.status}`}>{asg.status.replace('_', ' ')}</span>
+                <span className={`priority-badge priority-${asg.priority}`}>{asg.priority}</span>
+                <span className="category-badge">{asg.category}</span>
+              </div>
+              <div className="asg-meta">
+                <span><Calendar /> {new Date(asg.scheduledStart).toLocaleDateString()} - {new Date(asg.scheduledEnd).toLocaleDateString()}</span>
+                <span><Users /> {asg.personnel.length} personnel</span>
+                <span><MapPin /> {asg.location.city}</span>
+              </div>
+              <span className="expand-toggle">{expandedAssignment === asg.id ? <ChevronUp /> : <ChevronDown />}</span>
+            </div>
+
+            {expandedAssignment === asg.id && (
+              <div className="assignment-expanded">
+                <div className="expanded-grid">
+                  <div className="expanded-section">
+                    <h4>Personnel</h4>
+                    {asg.personnel.map(p => (
+                      <div key={p.id} className="personnel-row">
+                        <strong>{p.name}</strong>
+                        <span>{p.role}</span>
+                        <span>{p.certifications.join(', ')}</span>
+                        <span className={`personnel-status ${p.status}`}>{p.status}</span>
+                        {p.checkInTime && <span><Clock /> In: {new Date(p.checkInTime).toLocaleTimeString()}</span>}
+                        {p.checkOutTime && <span><Clock /> Out: {new Date(p.checkOutTime).toLocaleTimeString()}</span>}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="expanded-section">
+                    <h4>Checkpoints</h4>
+                    {asg.checkpoints.map(cp => (
+                      <div key={cp.id} className={`checkpoint ${cp.status}`}>
+                        <div className="cp-main">
+                          <strong>{cp.title}</strong>
+                          <span>{cp.type}</span>
+                        </div>
+                        <div className="cp-meta">
+                          <span><Calendar /> {new Date(cp.scheduledTime).toLocaleString()}</span>
+                          <span className={`status-badge ${cp.status}`}>{cp.status}</span>
+                          {cp.completedTime && <span><CheckCircle2 /> Completed: {new Date(cp.completedTime).toLocaleString()}</span>}
+                          {cp.completedBy && <span>By: {cp.completedBy}</span>}
+                        </div>
+                        {cp.notes && <div className="cp-notes">{cp.notes}</div>}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="expanded-section">
+                    <h4>Equipment</h4>
+                    <ul>{asg.equipment.map(e => <li key={e}>{e}</li>)}</ul>
+                  </div>
+                  <div className="expanded-section">
+                    <h4>Incidents</h4>
+                    {asg.incidents.length > 0 ? <ul>{asg.incidents.map(i => <li key={i}>{i}</li>)}</ul> : <p className="empty-state">No incidents</p>}
+                  </div>
+                  <div className="expanded-section">
+                    <h4>Reports</h4>
+                    {asg.reports.length > 0 ? (
+                      <div className="reports-list">
+                        {asg.reports.map(r => (
+                          <div key={r.id} className="report-item">
+                            <span><strong>{r.type}</strong>: {r.title}</span>
+                            <span>{new Date(r.submittedAt).toLocaleString()}</span>
+                            <span className={`status-badge ${r.status}`}>{r.status}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : <p className="empty-state">No reports</p>}
+                    <button className="button button-outline"><FileText /> Request Report</button>
+                  </div>
+                  <div className="expanded-section">
+                    <h4>Messages</h4>
+                    {asg.messages.length > 0 ? (
+                      <div className="messages-list">
+                        {asg.messages.map(m => (
+                          <div key={m.id} className={`message ${m.direction}`}>
+                            <div className="msg-header">
+                              <strong>{m.senderId} ({m.senderType})</strong>
+                              <span>{new Date(m.timestamp).toLocaleString()}</span>
+                            </div>
+                            <div className="msg-content">{m.content}</div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : <p className="empty-state">No messages</p>}
+                    <button className="button button-ghost"><MessageSquare /> Send Message</button>
+                  </div>
+                </div>
+                <div className="assignment-actions">
+                  {asg.status === 'in_progress' && <button className="button button-primary"><CheckCircle2 /> Mark Complete</button>}
+                  {asg.status === 'assigned' && <button className="button button-primary"><Activity /> Start Assignment</button>}
+                  <button className="button button-ghost"><MessageSquare /> Message Provider</button>
+                  <button className="button button-ghost"><FileText /> View Reports</button>
+                  <button className="button button-ghost"><Star /> Feedback</button>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function RequestsTab({ serviceRequests, expandedRequest, setExpandedRequest, showCreateRequest, setShowCreateRequest }: { serviceRequests: ESR[]; expandedRequest: string | null; setExpandedRequest: (id: string | null) => void; showCreateRequest: boolean; setShowCreateRequest: (show: boolean) => void }) {
+  const [statusFilter, setStatusFilter] = useState('ALL')
+
+  const filtered = serviceRequests.filter(r => statusFilter === 'ALL' || r.status === statusFilter)
+
+  if (showCreateRequest) {
+    return (
+      <div className="tab-content">
+        <div className="tab-header">
+          <h2>New Service Request</h2>
+          <button className="button button-ghost" onClick={() => setShowCreateRequest(false)}>Cancel</button>
+        </div>
+        <div className="request-form-placeholder">
+          <p>Multi-step service request wizard (Service Type → Event Details → Contact & Submit)</p>
+          <p className="empty-state">Implementation pending - see /marketplace/request for reference</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="tab-content">
+      <div className="tab-header">
+        <h2>Service Requests</h2>
+        <button className="button button-primary" onClick={() => setShowCreateRequest(true)}><Plus /> New Request</button>
+      </div>
+      <div className="filters-bar">
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+          <option value="ALL">All Statuses</option>
+          <option value="draft">Draft</option>
+          <option value="submitted">Submitted</option>
+          <option value="under_review">Under Review</option>
+          <option value="quotations_received">Quotations Received</option>
+          <option value="provider_selected">Provider Selected</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div className="requests-list">
+        {filtered.map(req => {
+          const quotes = req.quotations || []
+          return (
+            <div key={req.id} className={`request-card ${expandedRequest === req.id ? 'expanded' : ''}`}>
+              <div className="request-header" onClick={() => setExpandedRequest(expandedRequest === req.id ? null : req.id)}>
+                <div className="req-main">
+                  <div>
+                    <h3>{req.title}</h3>
+                    <p>{req.description}</p>
+                  </div>
+                  <div className="req-badges">
+                    <span className={`status-badge ${req.status}`}>{req.status.replace('_', ' ')}</span>
+                    <span className="category-badge">{req.categoryId.replace('-', ' ')}</span>
+                    {quotes.length > 0 && <span className="quotes-badge">{quotes.length} quote{quotes.length !== 1 ? 's' : ''}</span>}
+                  </div>
+                </div>
+                <div className="req-meta">
+                  <span><MapPin /> {req.eventDetails?.venue}, {req.eventDetails?.city}</span>
+                  <span><Calendar /> {new Date(req.eventDetails?.startDate || '').toLocaleDateString()}</span>
+                  <span><Users /> {req.serviceRequirements?.personnelCount} personnel</span>
+                  <span><DollarSign /> {req.budget?.min.toLocaleString()}-{req.budget?.max.toLocaleString()} {req.budget?.currency}</span>
+                  <span className={`urgency-${req.urgency}`}>{req.urgency}</span>
+                </div>
+                <span className="expand-toggle">{expandedRequest === req.id ? <ChevronUp /> : <ChevronDown />}</span>
+              </div>
+
+              {expandedRequest === req.id && (
+                <div className="request-expanded">
+                  <div className="expanded-section">
+                    <h4>Event Details</h4>
+                    <p><strong>Name:</strong> {req.eventDetails?.name}</p>
+                    <p><strong>Type:</strong> {req.eventDetails?.type}</p>
+                    <p><strong>Venue:</strong> {req.eventDetails?.venue}, {req.eventDetails?.address}, {req.eventDetails?.city}</p>
+                    <p><strong>Dates:</strong> {req.eventDetails?.startDate} to {req.eventDetails?.endDate}</p>
+                    <p><strong>Time:</strong> {req.eventDetails?.startTime} - {req.eventDetails?.endTime}</p>
+                    <p><strong>Attendance:</strong> {req.eventDetails?.estimatedAttendance} ({req.eventDetails?.vipCount} VIP)</p>
+                  </div>
+                  <div className="expanded-section">
+                    <h4>Quotations Received ({quotes.length})</h4>
+                    {quotes.length === 0 ? <p className="empty-state">No quotations yet</p> : (
+                      <div className="quotations-list">
+                        {quotes.map(quo => (
+                          <div key={quo.id} className="quotation-card">
+                            <div className="quo-header">
+                              <strong>{quo.providerName}</strong>
+                              <span className={`status-badge ${quo.status}`}>{quo.status}</span>
+                            </div>
+                            <div className="quo-details">
+                              <span><strong>Amount:</strong> {quo.pricing.amount.toLocaleString()} {quo.pricing.currency}</span>
+                              <span><strong>Personnel:</strong> {quo.personnel.count}</span>
+                              <span><strong>Expires:</strong> {new Date(quo.expiresAt).toLocaleDateString()}</span>
+                            </div>
+                            <div className="quo-breakdown">
+                              {quo.pricing.breakdown.map((item, i) => (
+                                <div key={i} className="breakdown-item">
+                                  <span>{item.description}</span>
+                                  <span>{item.quantity} × {item.unitPrice.toLocaleString()} = {item.total.toLocaleString()} {quo.pricing.currency}</span>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="quo-actions">
+                              {quo.status === 'sent' && (
+                                <>
+                                  <button className="button button-primary"><CheckCircle2 /> Accept</button>
+                                  <button className="button button-outline"><XCircle /> Decline</button>
+                                </>
+                              )}
+                              {quo.status === 'accepted' && <span className="accepted-badge"><CheckCircle2 /> Accepted — Assignment being scheduled</span>}
+                              <button className="button button-ghost"><Eye /> View Details</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="expanded-section">
+                    <h4>Request Timeline</h4>
+                    <div className="timeline">
+                      <div className="timeline-item"><span className="time">{new Date(req.submittedAt).toLocaleString()}</span><span>Request submitted</span></div>
+                      {req.status !== 'submitted' && <div className="timeline-item"><span className="time">{new Date(req.updatedAt).toLocaleString()}</span><span>Status updated to {req.status.replace('_', ' ')}</span></div>}
+                      {quotes.length > 0 && <div className="timeline-item"><span className="time">{new Date(quotes[0].submittedAt).toLocaleString()}</span><span>First quotation from {quotes[0].providerName}</span></div>}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ProvidersTab() {
+  return (
+    <div className="tab-content">
+      <div className="tab-header">
+        <h2>Providers</h2>
+        <button className="button button-primary"><Plus /> Add Provider</button>
+      </div>
+      <div className="providers-placeholder">
+        <p>Provider management - view marketplace providers, track performance, manage relationships</p>
+        <p className="empty-state">Implementation pending - see /marketplace and /provider-portal for reference</p>
+      </div>
+    </div>
+  )
+}
+
+function ReportsTab({ reports }: { reports: OperationalReport[] }) {
+  const [expandedReport, setExpandedReport] = useState<string | null>(null)
+
+  return (
+    <div className="tab-content">
+      <div className="tab-header">
+        <h2>Reports</h2>
+        <button className="button button-primary"><Plus /> Generate Report</button>
+      </div>
+      <div className="reports-list">
+        {reports.map(rpt => (
+          <div key={rpt.id} className={`report-card ${expandedReport === rpt.id ? 'expanded' : ''}`}>
+            <div className="report-header" onClick={() => setExpandedReport(expandedReport === rpt.id ? null : rpt.id)}>
+              <div className="rpt-main">
+                <h3>{rpt.title}</h3>
+                <p>{rpt.type.replace('_', ' ')} · {rpt.period.start} to {rpt.period.end}</p>
+              </div>
+              <div className="rpt-badges">
+                <span className={`status-badge ${rpt.status}`}>{rpt.status}</span>
+                <span className="format-badge">{rpt.format.toUpperCase()}</span>
+              </div>
+              <div className="rpt-meta">
+                <span><Calendar /> Generated: {new Date(rpt.generatedAt).toLocaleString()}</span>
+                <span><User /> By: {rpt.generatedBy}</span>
+              </div>
+              <span className="expand-toggle">{expandedReport === rpt.id ? <ChevronUp /> : <ChevronDown />}</span>
+            </div>
+
+            {expandedReport === rpt.id && (
+              <div className="report-expanded">
+                <div className="expanded-grid">
+                  <div className="expanded-section">
+                    <h4>Summary</h4>
+                    <div className="summary-grid">
+                      <div className="summary-item"><strong>Total Assignments:</strong> {rpt.summary.totalAssignments}</div>
+                      <div className="summary-item"><strong>Completed:</strong> {rpt.summary.completedAssignments}</div>
+                      <div className="summary-item"><strong>Active:</strong> {rpt.summary.activeAssignments}</div>
+                      <div className="summary-item"><strong>Total Cost:</strong> KES {rpt.summary.totalCost.toLocaleString()}</div>
+                      <div className="summary-item"><strong>Avg Rating:</strong> {rpt.summary.averageRating}</div>
+                      <div className="summary-item"><strong>Incidents:</strong> {rpt.summary.incidentsCount}</div>
+                    </div>
+                  </div>
+                  <div className="expanded-section">
+                    <h4>Filters Applied</h4>
+                    <pre><code>{JSON.stringify(rpt.filters, null, 2)}</code></pre>
+                  </div>
+                </div>
+                <div className="report-actions">
+                  {rpt.downloadUrl && <Link href={rpt.downloadUrl} className="button button-primary"><Download /> Download {rpt.format.toUpperCase()}</Link>}
+                  <button className="button button-outline">Regenerate</button>
+                  <button className="button button-ghost">Delete</button>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AnalyticsTab({ metrics }: { metrics: EnterpriseMetrics | undefined }) {
+  if (!metrics) return <div className="empty-state">No analytics data</div>
+
+  return (
+    <div className="tab-content">
+      <h2>Analytics</h2>
+      <div className="metrics-grid">
+        <div className="metric-card"><div className="metric-icon"><TrendingUp /></div><div className="metric-info"><span className="metric-value">{metrics.assignments.total}</span><span className="metric-label">Total Assignments</span></div></div>
+        <div className="metric-card"><div className="metric-icon"><DollarSign /></div><div className="metric-info"><span className="metric-value">KES {metrics.costs.total.toLocaleString()}</span><span className="metric-label">Total Spend</span></div></div>
+        <div className="metric-card"><div className="metric-icon"><Star /></div><div className="metric-info"><span className="metric-value">{metrics.providers.averageRating.toFixed(1)}</span><span className="metric-label">Avg Provider Rating</span></div></div>
+        <div className="metric-card"><div className="metric-icon"><Activity /></div><div className="metric-info"><span className="metric-value">{metrics.personnel.utilizationRate}%</span><span className="metric-label">Personnel Utilization</span></div></div>
+        <div className="metric-card"><div className="metric-icon"><Flag /></div><div className="metric-info"><span className="metric-value">{metrics.incidents.total}</span><span className="metric-label">Incidents</span></div></div>
+        <div className="metric-card"><div className="metric-icon"><CheckCircle2 /></div><div className="metric-info"><span className="metric-value">{metrics.assignments.completionRate.toFixed(1)}%</span><span className="metric-label">Completion Rate</span></div></div>
+      </div>
+
+      <div className="analytics-sections">
+        <div className="section-card">
+          <h3>Assignments by Status</h3>
+          <div className="chart-placeholder">
+            <div className="chart-bars">
+              {Object.entries(metrics.assignments.byStatus).map(([status, count]) => (
+                <div key={status} className="chart-bar" style={{ height: `${Math.max(10, (count / metrics.assignments.total) * 100)}%` }} title={`${status}: ${count}`} />
+              ))}
+            </div>
+            <div className="chart-labels">
+              {Object.keys(metrics.assignments.byStatus).map(s => <span key={s}>{s.replace('_', ' ')}</span>)}
+            </div>
+          </div>
+        </div>
+        <div className="section-card">
+          <h3>Assignments by Category</h3>
+          <div className="chart-placeholder">
+            <div className="chart-bars">
+              {Object.entries(metrics.assignments.byCategory).map(([cat, count]) => (
+                <div key={cat} className="chart-bar" style={{ height: `${Math.max(10, (count / metrics.assignments.total) * 100)}%` }} title={`${cat}: ${count}`} />
+              ))}
+            </div>
+            <div className="chart-labels">
+              {Object.keys(metrics.assignments.byCategory).map(c => <span key={c}>{c}</span>)}
+            </div>
+          </div>
+        </div>
+        <div className="section-card">
+          <h3>Cost by Category</h3>
+          <div className="chart-placeholder">
+            <div className="chart-bars">
+              {Object.entries(metrics.costs.byCategory).map(([cat, cost]) => (
+                <div key={cat} className="chart-bar" style={{ height: `${Math.max(10, (cost / metrics.costs.total) * 100)}%` }} title={`${cat}: KES ${cost.toLocaleString()}`} />
+              ))}
+            </div>
+            <div className="chart-labels">
+              {Object.keys(metrics.costs.byCategory).map(c => <span key={c}>{c}</span>)}
+            </div>
+          </div>
+        </div>
+        <div className="section-card">
+          <h3>Top Providers</h3>
+          <div className="provider-performance">
+            {metrics.providers.topProviders.map(p => (
+              <div key={p.providerId} className="provider-perf-row">
+                <div className="perf-info">
+                  <strong>{p.name}</strong>
+                  <span>{p.assignments} assignments</span>
+                </div>
+                <div className="perf-meta">
+                  <span className="rating"><Star className="filled" /> {p.rating.toFixed(1)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function BillingTab() {
+  return (
+    <div className="tab-content">
+      <h2>Billing</h2>
+      <div className="billing-summary">
+        <div className="summary-card"><h3>Outstanding</h3><div className="amount">KES 1,100,000</div></div>
+        <div className="summary-card"><h3>Paid This Month</h3><div className="amount">KES 2,200,000</div></div>
+        <div className="summary-card"><h3>Total YTD</h3><div className="amount">KES 8,500,000</div></div>
+      </div>
+      <div className="invoices-table">
+        <table>
+          <thead><tr><th>Invoice</th><th>Assignment</th><th>Amount</th><th>Status</th><th>Due Date</th><th>Actions</th></tr></thead>
+          <tbody>
+            {SAMPLE_ASSIGNMENTS.filter(a => a.payment).map(asg => (
+              <tr key={asg.id}>
+                <td>INV-{asg.id.slice(-6)}</td>
+                <td>{asg.title}</td>
+                <td>{asg.payment?.amount.toLocaleString()} {asg.payment?.currency}</td>
+                <td><span className={`status-badge ${asg.payment?.status}`}>{asg.payment?.status}</span></td>
+                <td>{asg.payment?.dueDate}</td>
+                <td><div className="action-btns"><button className="icon-btn"><Eye /></button><button className="icon-btn"><Download /></button></div></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function SettingsTab({ enterprise }: { enterprise: Enterprise }) {
+  return (
+    <div className="tab-content">
+      <h2>Settings</h2>
+      <div className="settings-sections">
+        <div className="settings-card">
+          <h3>Enterprise Profile</h3>
+          <form className="settings-form">
+            <div className="form-grid">
+              <label><strong>Company Name</strong><input defaultValue={enterprise.name} /></label>
+              <label><strong>Trading Name</strong><input defaultValue={enterprise.tradingName || ''} /></label>
+              <label><strong>Registration Number</strong><input defaultValue={enterprise.registrationNumber} /></label>
+              <label><strong>Industry</strong><input defaultValue={enterprise.industry} /></label>
+              <label className="wide"><strong>Description</strong><textarea defaultValue={enterprise.industry} rows={3} /></label>
+              <label className="wide"><strong>Website</strong><input defaultValue={''} /></label>
+              <label><strong>Employee Count</strong><input type="number" defaultValue={enterprise.employeeCount} /></label>
+            </div>
+            <button type="submit" className="button button-primary">Save Changes</button>
+          </form>
+        </div>
+
+        <div className="settings-card">
+          <h3>Billing & Payment</h3>
+          <form className="settings-form">
+            <div className="form-grid">
+              <label><strong>Billing Email</strong><input type="email" defaultValue={enterprise.billing.contactEmail} /></label>
+              <label><strong>Billing Contact</strong><input defaultValue={enterprise.billing.contactName} /></label>
+              <label><strong>Payment Method</strong><select defaultValue={enterprise.billing.paymentMethod}><option value="invoice">Invoice</option><option value="card">Card</option><option value="bank_transfer">Bank Transfer</option></select></label>
+              <label><strong>Currency</strong><select defaultValue={enterprise.billing.currency}><option value="KES">KES</option><option value="USD">USD</option></select></label>
+              <label><strong>Tax ID</strong><input defaultValue={enterprise.billing.taxId || ''} /></label>
+            </div>
+            <button type="submit" className="button button-primary">Save Changes</button>
+          </form>
+        </div>
+
+        <div className="settings-card">
+          <h3>Security & Notifications</h3>
+          <form className="settings-form">
+            <div className="form-grid">
+              <label className="wide toggle-row"><input type="checkbox" defaultChecked={enterprise.settings.notificationPreferences.email} /> Email notifications</label>
+              <label className="wide toggle-row"><input type="checkbox" defaultChecked={enterprise.settings.notificationPreferences.sms} /> SMS notifications</label>
+              <label className="wide toggle-row"><input type="checkbox" defaultChecked={enterprise.settings.notificationPreferences.inApp} /> In-app notifications</label>
+              <label className="wide toggle-row"><input type="checkbox" defaultChecked={enterprise.settings.notificationPreferences.webhook} /> Webhook notifications</label>
+              <label className="wide toggle-row"><input type="checkbox" defaultChecked={enterprise.settings.requireApprovalForRequests} /> Require approval for service requests</label>
+            </div>
+            <button type="submit" className="button button-primary">Save Changes</button>
+          </form>
+        </div>
+
+        <div className="settings-card">
+          <h3>Allowed Service Categories</h3>
+          <div className="service-areas-edit">
+            {enterprise.settings.allowedCategories.map((cat, i) => (
+              <div key={i} className="area-tag">{cat} <button className="remove-btn">×</button></div>
+            ))}
+            <select className="add-category-select">
+              <option value="">Add category</option>
+              <option value="close-protection">Close Protection</option>
+              <option value="event-security">Event Security</option>
+              <option value="guarding">Guarding & Site Security</option>
+              <option value="consulting">Security Consulting</option>
+              <option value="technical">Technical Security</option>
+              <option value="specialist">Specialist Services</option>
+            </select>
+            <button className="button button-secondary">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

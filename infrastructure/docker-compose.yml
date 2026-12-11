@@ -1,0 +1,83 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: watchgrid
+      POSTGRES_USER: watchgrid
+      POSTGRES_PASSWORD: watchgrid
+    ports:
+      - "5433:5432"
+    volumes:
+      - watchgrid_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U watchgrid -d watchgrid"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    command: redis-server --appendonly yes
+    ports:
+      - "6380:6379"
+    volumes:
+      - watchgrid_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  object-storage:
+    image: chrislusf/seaweedfs:4.56
+    command: server -s3 -dir=/data -ip=object-storage -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json -master.telemetry=false
+    environment:
+      WEED_S3_SSE_KEK_PASSPHRASE: watchgrid-development-sse-kek
+    ports:
+      - "9000:9000"
+      - "9001:9333"
+    volumes:
+      - watchgrid_object_storage:/data
+      - ./seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://object-storage:9333/cluster/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  clamav:
+    image: clamav/clamav:1.4
+    environment:
+      CLAMAV_NO_FRESHCLAMD: "true"
+      FRESHCLAM_CONF_TestDatabases: "no"
+      CLAMD_STARTUP_TIMEOUT: "300"
+    ports:
+      - "3310:3310"
+    volumes:
+      - watchgrid_clamav:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping", "1"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 60s
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.110.0
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "4318:4318"
+      - "9464:9464"
+    healthcheck:
+      test: ["CMD", "/otelcol-contrib", "components"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+volumes:
+  watchgrid_postgres:
+  watchgrid_redis:
+  watchgrid_object_storage:
+  watchgrid_clamav:
