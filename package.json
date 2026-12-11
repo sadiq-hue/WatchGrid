@@ -4,6 +4,8 @@
   "private": true,
   "packageManager": "npm@11.11.0",
   "workspaces": [
+    "frontend",
+    "backend",
     "apps/*",
     "packages/*"
   ],
